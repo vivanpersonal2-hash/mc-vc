@@ -1,0 +1,30 @@
+name: Update Zoom Link
+on:
+  schedule:
+    - cron: '*/35 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make Zoom Meeting
+        env:
+          ACC: ${{ secrets.ZOOM_ACCOUNT_ID }}
+          CID: ${{ secrets.ZOOM_CLIENT_ID }}
+          SEC: ${{ secrets.ZOOM_CLIENT_SECRET }}
+        run: |
+          TOKEN=$(curl -s -X POST "https://zoom.us" -u "$CID:$SEC" | jq -r .access_token)
+          URL=$(curl -s -X POST "https://zoom.us" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"topic":"MC VC","type":2,"settings":{"join_before_host":true}}' | jq -r .join_url)
+          echo "$URL" > vc.txt
+      - name: Save Link
+        run: |
+          git config user.name "Bot"
+          git config user.email "bot@github.com"
+          git add vc.txt
+          git commit -m "new link" || exit 0
+          git push
