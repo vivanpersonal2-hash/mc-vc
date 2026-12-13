@@ -7,23 +7,30 @@ on:
 permissions:
   contents: write
 
+# --- YOUR SETTINGS (Keep these linked to your GitHub Secrets) ---
+env:
+  ZOOM_ACCOUNT_ID: ${{ secrets.ZOOM_ACCOUNT_ID }}
+  ZOOM_CLIENT_ID: ${{ secrets.ZOOM_CLIENT_ID }}
+  ZOOM_CLIENT_SECRET: ${{ secrets.ZOOM_CLIENT_SECRET }}
+  MEETING_TOPIC: "MC VC"
+  OUTPUT_FILE: "vc.txt"
+# ---------------------------------------------------------------
+
 jobs:
   update:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Make Zoom Meeting
-        env:
-          ACC: ${{ secrets.ZOOM_ACCOUNT_ID }}
-          CID: ${{ secrets.ZOOM_CLIENT_ID }}
-          SEC: ${{ secrets.ZOOM_CLIENT_SECRET }}
         run: |
           python3 - << 'EOF'
           import os, urllib.request, urllib.parse, json, base64
 
-          acc = os.environ["ACC"]
-          cid = os.environ["CID"]
-          sec = os.environ["SEC"]
+          acc = os.environ["ZOOM_ACCOUNT_ID"]
+          cid = os.environ["ZOOM_CLIENT_ID"]
+          sec = os.environ["ZOOM_CLIENT_SECRET"]
+          topic = os.environ["MEETING_TOPIC"]
+          out_file = os.environ["OUTPUT_FILE"]
 
           auth = base64.b64encode(f"{cid}:{sec}".encode()).decode()
           token_url = "https://" + "zoom.us/oauth/token?" + urllib.parse.urlencode({
@@ -34,20 +41,20 @@ jobs:
           token = json.loads(urllib.request.urlopen(req).read())["access_token"]
 
           meet_url = "https://" + "api.zoom.us/v2/users/me/meetings"
-          body = json.dumps({"topic": "MC VC", "type": 2, "settings": {"join_before_host": True}}).encode()
+          body = json.dumps({"topic": topic, "type": 2, "settings": {"join_before_host": True}}).encode()
           req2 = urllib.request.Request(meet_url, data=body, method="POST", headers={
               "Authorization": f"Bearer {token}",
               "Content-Type": "application/json"
           })
           join_url = json.loads(urllib.request.urlopen(req2).read())["join_url"]
 
-          with open("vc.txt", "w") as f:
+          with open(out_file, "w") as f:
               f.write(join_url)
           EOF
       - name: Save Link
         run: |
           git config user.name "Bot"
           git config user.email "bot@github.com"
-          git add vc.txt
+          git add "$OUTPUT_FILE"
           git commit -m "new link" || exit 0
           git push
