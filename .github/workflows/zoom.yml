@@ -18,8 +18,14 @@ jobs:
           CID: ${{ secrets.ZOOM_CLIENT_ID }}
           SEC: ${{ secrets.ZOOM_CLIENT_SECRET }}
         run: |
-          TOKEN=$(curl -s -X POST "https://zoom.us" -u "$CID:$SEC" | jq -r .access_token)
-          URL=$(curl -s -X POST "https://zoom.us" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"topic":"MC VC","type":2,"settings":{"join_before_host":true}}' | jq -r .join_url)
+          TOKEN=$(curl -s -X POST "https://zoom.us" \
+            -u "$CID:$SEC" | jq -r .access_token)
+          
+          URL=$(curl -s -X POST "https://zoom.us" \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "Content-Type: application/json" \
+            -d '{"topic":"MC VC","type":2,"settings":{"join_before_host":true}}' | jq -r .join_url)
+          
           echo "$URL" > vc.txt
       - name: Save Link
         run: |
