@@ -13,7 +13,7 @@ public class TalkPlugin extends JavaPlugin {
         if (cmd.getName().equalsIgnoreCase("talk")) {
             Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
                 try {
-                    URL url = new URL("YOUR_RAW_GITHUB_URL?t=" + System.currentTimeMillis());
+                    URL url = new URL("https://us05web.zoom.us/j/81965131377?pwd=tKto0UjNb66EkzvhbQrOavBltpL3US.1?t=" + System.currentTimeMillis());
                     String link = new BufferedReader(new InputStreamReader(url.openStream())).readLine().trim();
                     sender.sendMessage(ChatColor.GREEN + "Join Voice Chat: " + ChatColor.AQUA + link);
                 } catch (Exception e) {
