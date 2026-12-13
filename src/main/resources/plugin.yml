@@ -1,0 +1,6 @@
+name: TalkVC
+version: 1.0
+main: TalkPlugin
+commands:
+  talk:
+    description: Get the Zoom VC link
