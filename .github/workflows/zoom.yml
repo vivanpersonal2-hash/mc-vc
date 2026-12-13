@@ -18,15 +18,32 @@ jobs:
           CID: ${{ secrets.ZOOM_CLIENT_ID }}
           SEC: ${{ secrets.ZOOM_CLIENT_SECRET }}
         run: |
-          TOKEN=$(curl -s -X POST "https://zoom.us" \
-            -u "$CID:$SEC" | jq -r .access_token)
-          
-          URL=$(curl -s -X POST "https://zoom.us" \
-            -H "Authorization: Bearer $TOKEN" \
-            -H "Content-Type: application/json" \
-            -d '{"topic":"MC VC","type":2,"settings":{"join_before_host":true}}' | jq -r .join_url)
-          
-          echo "$URL" > vc.txt
+          python3 - << 'EOF'
+          import os, urllib.request, urllib.parse, json, base64
+
+          acc = os.environ["ACC"]
+          cid = os.environ["CID"]
+          sec = os.environ["SEC"]
+
+          auth = base64.b64encode(f"{cid}:{sec}".encode()).decode()
+          token_url = "https://" + "zoom.us/oauth/token?" + urllib.parse.urlencode({
+              "grant_type": "account_credentials",
+              "account_id": acc
+          })
+          req = urllib.request.Request(token_url, method="POST", headers={"Authorization": f"Basic {auth}"})
+          token = json.loads(urllib.request.urlopen(req).read())["access_token"]
+
+          meet_url = "https://" + "api.zoom.us/v2/users/me/meetings"
+          body = json.dumps({"topic": "MC VC", "type": 2, "settings": {"join_before_host": True}}).encode()
+          req2 = urllib.request.Request(meet_url, data=body, method="POST", headers={
+              "Authorization": f"Bearer {token}",
+              "Content-Type": "application/json"
+          })
+          join_url = json.loads(urllib.request.urlopen(req2).read())["join_url"]
+
+          with open("vc.txt", "w") as f:
+              f.write(join_url)
+          EOF
       - name: Save Link
         run: |
           git config user.name "Bot"
