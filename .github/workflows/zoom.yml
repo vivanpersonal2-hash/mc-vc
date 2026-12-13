@@ -7,14 +7,12 @@ on:
 permissions:
   contents: write
 
-# --- YOUR SETTINGS (Keep these linked to your GitHub Secrets) ---
 env:
   ZOOM_ACCOUNT_ID: ${{ secrets.ZOOM_ACCOUNT_ID }}
   ZOOM_CLIENT_ID: ${{ secrets.ZOOM_CLIENT_ID }}
   ZOOM_CLIENT_SECRET: ${{ secrets.ZOOM_CLIENT_SECRET }}
   MEETING_TOPIC: "MC VC"
   OUTPUT_FILE: "vc.txt"
-# ---------------------------------------------------------------
 
 jobs:
   update:
@@ -38,7 +36,7 @@ jobs:
               "account_id": acc
           })
           req = urllib.request.Request(token_url, method="POST", headers={"Authorization": f"Basic {auth}"})
-          token = json.loads(urllib.request.urlopen(req).read())["access_token"]
+          token = json.loads(urllib.request.urlopen(req, timeout=10).read())["access_token"]
 
           meet_url = "https://" + "api.zoom.us/v2/users/me/meetings"
           body = json.dumps({"topic": topic, "type": 2, "settings": {"join_before_host": True}}).encode()
@@ -46,7 +44,7 @@ jobs:
               "Authorization": f"Bearer {token}",
               "Content-Type": "application/json"
           })
-          join_url = json.loads(urllib.request.urlopen(req2).read())["join_url"]
+          join_url = json.loads(urllib.request.urlopen(req2, timeout=10).read())["join_url"]
 
           with open(out_file, "w") as f:
               f.write(join_url)
